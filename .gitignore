@@ -1,0 +1,16 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Environment variables (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# Deployment & tooling artifacts
+.vercel/
+
+# Handover / proposal documents & archives (kept locally only)
+implementation-plan.pdf
+Website Project Handover Document*
+*.zip
