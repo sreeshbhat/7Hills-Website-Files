@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom';
 
 const AdminLogin = ({ onSuccess }) => {
   const { login } = useCMS();
-  const [email, setEmail] = useState('admin@7hills.com');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -77,20 +77,6 @@ const AdminLogin = ({ onSuccess }) => {
           </p>
         </div>
 
-        {/* Demo Credentials Alert */}
-        <div style={{
-          background: 'rgba(212, 175, 55, 0.1)',
-          border: '1px solid rgba(212, 175, 55, 0.3)',
-          borderRadius: '8px',
-          padding: '0.85rem 1rem',
-          marginBottom: '1.5rem',
-          fontSize: '0.825rem',
-          color: '#FDE047'
-        }}>
-          <strong>Default Admin Credentials:</strong><br />
-          Email: <code style={{ color: '#FFF' }}>admin@7hills.com</code> | Password: <code style={{ color: '#FFF' }}>admin123</code>
-        </div>
-
         {error && (
           <div style={{
             background: 'rgba(239, 68, 68, 0.15)',
@@ -118,7 +104,7 @@ const AdminLogin = ({ onSuccess }) => {
                 required 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@7hills.com"
+                placeholder="Enter admin email"
                 style={{
                   width: '100%',
                   padding: '0.75rem 1rem 0.75rem 2.8rem',
