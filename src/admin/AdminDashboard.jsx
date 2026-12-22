@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useCMS } from '../context/CMSContext';
 import AdminLogin from './AdminLogin';
 import ImagePicker from './ImagePicker';
+import { uploadImageFile } from '../utils/uploadHelper';
 import { 
   Globe, Layout, Layers, ShieldCheck, ArrowRight, Save, Download, Upload, 
   RotateCcw, ExternalLink, LogOut, Smartphone, Tablet, Monitor, Plus, Trash2, 
@@ -19,6 +20,7 @@ const AdminDashboard = () => {
     resetToDefaults, 
     exportJSON, 
     importJSON, 
+    addMedia,
     user, 
     logout,
     updateCredentials
@@ -35,6 +37,7 @@ const AdminDashboard = () => {
   const [toastMessage, setToastMessage] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [multiUploadingIdx, setMultiUploadingIdx] = useState(null);
 
   // Password Settings State
   const [newEmail, setNewEmail] = useState(user?.email || 'admin@7hills.com');
@@ -1665,67 +1668,243 @@ const AdminDashboard = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <h3 style={{ color: 'var(--accent-gold)', fontSize: '1.1rem', margin: 0 }}>Gallery Showcase ({draftData.galleryItems.length})</h3>
                   <button 
+                    type="button"
                     onClick={() => {
                       const newG = {
                         id: Date.now(),
                         title: "New Architectural Surface",
                         category: "Stonecrete Plaster",
+                        location: "Bengaluru, Karnataka",
                         image: "/images/7hills/Stone%20Crete%20Wall%20Plaster%20Selected/Stone%20Crete%20Wall%20Plaster%201.jpeg",
+                        images: ["/images/7hills/Stone%20Crete%20Wall%20Plaster%20Selected/Stone%20Crete%20Wall%20Plaster%201.jpeg"],
                         description: "Surface details..."
                       };
                       updateDraftField('galleryItems', [...draftData.galleryItems, newG]);
-                      showToast("Gallery item added!");
+                      showToast("New gallery surface added!");
                     }}
                     className="cms-btn-gold"
                   >
                     <Plus size={16} />
-                    <span>Add Item</span>
+                    <span>Add Surface</span>
                   </button>
                 </div>
 
-                {draftData.galleryItems.map((g, idx) => (
-                  <div key={g.id || idx} className="cms-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                      <span style={{ fontWeight: 700, color: '#FFF' }}>#{idx + 1}. {g.title}</span>
-                      <button 
-                        onClick={() => {
-                          const updated = draftData.galleryItems.filter((_, i) => i !== idx);
-                          updateDraftField('galleryItems', updated);
-                          showToast("Gallery item removed");
-                        }}
-                        style={{ color: '#F87171', background: 'none', border: 'none', cursor: 'pointer' }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                <datalist id="gallery-category-options">
+                  <option value="Stonecrete Plaster" />
+                  <option value="Stonecrete Flooring" />
+                  <option value="Pebble Crete" />
+                  <option value="Brick Texture" />
+                  <option value="Micro Concrete" />
+                  <option value="Concrete Texture" />
+                  <option value="Granules Finish" />
+                </datalist>
 
-                    <div className="cms-form-group">
-                      <label className="cms-label">Title</label>
-                      <input 
-                        type="text" 
-                        value={g.title} 
-                        onChange={(e) => updateDraftField(`galleryItems.${idx}.title`, e.target.value)} 
-                        className="cms-input"
+                {draftData.galleryItems.map((g, idx) => {
+                  const extraImages = Array.isArray(g.images) ? g.images : [];
+
+                  const handleMultipleGalleryUpload = async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    e.target.value = '';
+                    if (files.length === 0) return;
+
+                    setMultiUploadingIdx(idx);
+                    try {
+                      const uploadedUrls = [];
+                      for (const file of files) {
+                        const url = await uploadImageFile(file);
+                        addMedia({ name: file.name, url });
+                        uploadedUrls.push(url);
+                      }
+
+                      if (uploadedUrls.length > 0) {
+                        const merged = Array.from(new Set([
+                          ...(g.image ? [g.image] : []),
+                          ...extraImages,
+                          ...uploadedUrls
+                        ]));
+                        if (!g.image) {
+                          updateDraftField(`galleryItems.${idx}.image`, uploadedUrls[0]);
+                        }
+                        updateDraftField(`galleryItems.${idx}.images`, merged);
+                        showToast(`Uploaded ${uploadedUrls.length} image(s) to "${g.title}"!`);
+                      }
+                    } catch (err) {
+                      alert(err.message || 'Multi-image upload failed.');
+                    } finally {
+                      setMultiUploadingIdx(null);
+                    }
+                  };
+
+                  return (
+                    <div key={g.id || idx} className="cms-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <span style={{ fontWeight: 700, color: '#FFF' }}>#{idx + 1}. {g.title}</span>
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            const updated = draftData.galleryItems.filter((_, i) => i !== idx);
+                            updateDraftField('galleryItems', updated);
+                            showToast("Gallery item removed");
+                          }}
+                          style={{ color: '#F87171', background: 'none', border: 'none', cursor: 'pointer' }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+
+                      <div className="cms-form-group">
+                        <label className="cms-label">Surface Title</label>
+                        <input 
+                          type="text" 
+                          value={g.title || ''} 
+                          onChange={(e) => updateDraftField(`galleryItems.${idx}.title`, e.target.value)} 
+                          className="cms-input"
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="cms-form-group">
+                          <label className="cms-label">Category</label>
+                          <input 
+                            type="text" 
+                            list="gallery-category-options"
+                            value={g.category || ''} 
+                            onChange={(e) => updateDraftField(`galleryItems.${idx}.category`, e.target.value)} 
+                            className="cms-input"
+                          />
+                        </div>
+                        <div className="cms-form-group">
+                          <label className="cms-label">Location</label>
+                          <input 
+                            type="text" 
+                            value={g.location || 'Bengaluru, Karnataka'} 
+                            onChange={(e) => updateDraftField(`galleryItems.${idx}.location`, e.target.value)} 
+                            className="cms-input"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="cms-form-group">
+                        <label className="cms-label">Description</label>
+                        <textarea 
+                          rows={2}
+                          value={g.description || ''} 
+                          onChange={(e) => updateDraftField(`galleryItems.${idx}.description`, e.target.value)} 
+                          className="cms-input"
+                        />
+                      </div>
+
+                      <ImagePicker 
+                        label="Primary Cover Image" 
+                        value={g.image} 
+                        onChange={(val) => updateDraftField(`galleryItems.${idx}.image`, val)} 
                       />
-                    </div>
 
-                    <div className="cms-form-group">
-                      <label className="cms-label">Category</label>
-                      <input 
-                        type="text" 
-                        value={g.category} 
-                        onChange={(e) => updateDraftField(`galleryItems.${idx}.category`, e.target.value)} 
-                        className="cms-input"
-                      />
-                    </div>
+                      {/* Multiple Additional Surface Images */}
+                      <div style={{
+                        marginTop: '0.5rem',
+                        paddingTop: '0.85rem',
+                        borderTop: '1px solid #334155',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '0.65rem'
+                      }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CBD5E1' }}>
+                            Surface Photo Gallery ({extraImages.length} Additional Photos)
+                          </span>
+                          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                            <label
+                              style={{
+                                padding: '0.32rem 0.65rem',
+                                borderRadius: '6px',
+                                background: 'linear-gradient(135deg, var(--accent-gold) 0%, #B8860B 100%)',
+                                color: '#000',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                cursor: multiUploadingIdx === idx ? 'wait' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.3rem',
+                                opacity: multiUploadingIdx === idx ? 0.7 : 1
+                              }}
+                            >
+                              <Upload size={13} />
+                              <span>{multiUploadingIdx === idx ? 'Uploading...' : 'Upload Multiple Images'}</span>
+                              <input
+                                type="file"
+                                multiple
+                                accept="image/*"
+                                disabled={multiUploadingIdx === idx}
+                                onChange={handleMultipleGalleryUpload}
+                                style={{ display: 'none' }}
+                              />
+                            </label>
 
-                    <ImagePicker 
-                      label="Gallery Image" 
-                      value={g.image} 
-                      onChange={(val) => updateDraftField(`galleryItems.${idx}.image`, val)} 
-                    />
-                  </div>
-                ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const fallbackImg = g.image || "/images/7hills/Stone%20Crete%20Wall%20Plaster%20Selected/Stone%20Crete%20Wall%20Plaster%201.jpeg";
+                                updateDraftField(`galleryItems.${idx}.images`, [...extraImages, fallbackImg]);
+                              }}
+                              style={{
+                                padding: '0.32rem 0.65rem',
+                                borderRadius: '6px',
+                                border: '1px solid #475569',
+                                background: '#0F172A',
+                                color: '#E2E8F0',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.25rem'
+                              }}
+                            >
+                              <Plus size={13} />
+                              <span>Add Image Slot</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {extraImages.map((imgUrl, imgIdx) => (
+                          <div key={imgIdx} style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem' }}>
+                            <div style={{ flexGrow: 1, minWidth: 0 }}>
+                              <ImagePicker
+                                label={`Photo #${imgIdx + 1}`}
+                                value={imgUrl}
+                                onChange={(val) => {
+                                  const nextImgs = [...extraImages];
+                                  nextImgs[imgIdx] = val;
+                                  updateDraftField(`galleryItems.${idx}.images`, nextImgs);
+                                }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextImgs = extraImages.filter((_, i) => i !== imgIdx);
+                                updateDraftField(`galleryItems.${idx}.images`, nextImgs);
+                              }}
+                              style={{
+                                padding: '0.6rem',
+                                borderRadius: '8px',
+                                border: '1px solid #334155',
+                                background: '#0F172A',
+                                color: '#F87171',
+                                cursor: 'pointer',
+                                flexShrink: 0
+                              }}
+                              title="Remove photo from surface"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 

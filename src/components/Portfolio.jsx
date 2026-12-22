@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image as ImageIcon, ZoomIn, X, Search, Sparkles, Send, ShieldCheck, MapPin } from 'lucide-react';
+import { Image as ImageIcon, ZoomIn, X, Search, Sparkles, Send, ShieldCheck, MapPin, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
 
 import { useCMS } from '../context/CMSContext';
 import { getContactInfo } from '../utils/contactHelpers';
@@ -10,6 +10,7 @@ const Portfolio = ({ hideHeader = false }) => {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxImage, setLightboxImage] = useState(null);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
   const categories = [
     'All',
@@ -22,14 +23,31 @@ const Portfolio = ({ hideHeader = false }) => {
     'Granules Finish'
   ];
 
-  const projects = siteData.galleryItems.map((item, idx) => ({
-    id: item.id || idx + 1,
-    title: item.title,
-    category: item.category || 'Stonecrete Plaster',
-    location: 'Bengaluru, Karnataka',
-    application: 'Architectural Finish',
-    subCategories: ['All', item.category],
-  }));
+  const projects = (siteData.galleryItems || []).map((item, idx) => {
+    const rawImages = [
+      item.image,
+      ...(Array.isArray(item.images) ? item.images : [])
+    ].filter(Boolean);
+    const uniqueImages = Array.from(new Set(rawImages));
+    const coverImage = uniqueImages[0] || '/images/7hills/Stone%20Crete%20Wall%20Plaster%20Selected/Stone%20Crete%20Wall%20Plaster%201.jpeg';
+
+    return {
+      id: item.id || idx + 1,
+      title: item.title || 'Architectural Surface',
+      category: item.category || 'Stonecrete Plaster',
+      image: coverImage,
+      images: uniqueImages.length > 0 ? uniqueImages : [coverImage],
+      desc: item.description || '',
+      location: item.location || 'Bengaluru, Karnataka',
+      application: 'Architectural Finish',
+      subCategories: ['All', item.category || 'Stonecrete Plaster'],
+    };
+  });
+
+  const openProjectLightbox = (project) => {
+    setActivePhotoIdx(0);
+    setLightboxImage(project);
+  };
 
   const filteredProjects = projects.filter(project => {
     const matchesCategory = activeCategory === 'All' || project.subCategories.includes(activeCategory);
@@ -169,7 +187,7 @@ const Portfolio = ({ hideHeader = false }) => {
           {filteredProjects.map((project) => (
             <div 
               key={project.id}
-              onClick={() => setLightboxImage(project)}
+              onClick={() => openProjectLightbox(project)}
               className="card"
               style={{
                 padding: 0,
@@ -224,18 +242,37 @@ const Portfolio = ({ hideHeader = false }) => {
                     }}>
                       {project.category}
                     </span>
-                    <div style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '50%',
-                      background: 'rgba(255, 255, 255, 0.92)',
-                      color: 'var(--accent-gold)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: 'var(--shadow-sm)'
-                    }}>
-                      <ZoomIn size={18} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      {project.images.length > 1 && (
+                        <span style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          color: '#FFFFFF',
+                          background: 'rgba(15, 23, 42, 0.78)',
+                          padding: '0.3rem 0.65rem',
+                          borderRadius: 'var(--radius-full)',
+                          border: '1px solid rgba(255,255,255,0.25)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem'
+                        }}>
+                          <Layers size={12} color="var(--accent-gold)" />
+                          <span>{project.images.length} Photos</span>
+                        </span>
+                      )}
+                      <div style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '50%',
+                        background: 'rgba(255, 255, 255, 0.92)',
+                        color: 'var(--accent-gold)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: 'var(--shadow-sm)'
+                      }}>
+                        <ZoomIn size={18} />
+                      </div>
                     </div>
                   </div>
 
@@ -324,17 +361,124 @@ const Portfolio = ({ hideHeader = false }) => {
               <X size={20} />
             </button>
 
-            <div className="has-watermark">
+            <div className="has-watermark" style={{ position: 'relative', background: '#0F172A' }}>
               <img 
-                src={lightboxImage.image} 
-                alt={lightboxImage.title} 
+                src={lightboxImage.images[activePhotoIdx] || lightboxImage.image} 
+                alt={`${lightboxImage.title} - Photo ${activePhotoIdx + 1}`} 
                 style={{
                   width: '100%',
-                  maxHeight: '65vh',
-                  objectFit: 'cover'
+                  maxHeight: '60vh',
+                  objectFit: 'cover',
+                  display: 'block'
                 }}
               />
+
+              {lightboxImage.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActivePhotoIdx((prev) => (prev - 1 + lightboxImage.images.length) % lightboxImage.images.length)}
+                    aria-label="Previous Image"
+                    style={{
+                      position: 'absolute',
+                      left: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 20,
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.92)',
+                      color: '#111827',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: 'none',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.25)'
+                    }}
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePhotoIdx((prev) => (prev + 1) % lightboxImage.images.length)}
+                    aria-label="Next Image"
+                    style={{
+                      position: 'absolute',
+                      right: '14px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 20,
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      background: 'rgba(255,255,255,0.92)',
+                      color: '#111827',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: 'none',
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.25)'
+                    }}
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '12px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    background: 'rgba(15, 23, 42, 0.8)',
+                    color: '#FFFFFF',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    padding: '0.3rem 0.75rem',
+                    borderRadius: '9999px',
+                    zIndex: 20
+                  }}>
+                    {activePhotoIdx + 1} / {lightboxImage.images.length}
+                  </div>
+                </>
+              )}
             </div>
+
+            {/* Thumbnail Strip for Multi-Image Surfaces */}
+            {lightboxImage.images.length > 1 && (
+              <div style={{
+                display: 'flex',
+                gap: '0.6rem',
+                padding: '0.85rem 2rem 0 2rem',
+                overflowX: 'auto'
+              }}>
+                {lightboxImage.images.map((imgUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setActivePhotoIdx(idx)}
+                    style={{
+                      width: '72px',
+                      height: '54px',
+                      borderRadius: '8px',
+                      overflow: 'hidden',
+                      border: activePhotoIdx === idx ? '2px solid var(--accent-gold)' : '2px solid transparent',
+                      padding: 0,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                      opacity: activePhotoIdx === idx ? 1 : 0.65,
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`Thumbnail ${idx + 1}`}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div style={{ padding: '1.75rem 2rem' }}>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>

@@ -1,38 +1,8 @@
 import React, { useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useCMS } from '../context/CMSContext';
+import { uploadImageFile } from '../utils/uploadHelper';
 import { Image as ImageIcon, Upload, Trash2, Check, X, Search, Plus, ExternalLink, Loader2 } from 'lucide-react';
-
-function readFileAsDataURL(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (event) => resolve(event.target.result);
-    reader.onerror = () => reject(new Error('Failed to read selected file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function compressImageDataUrl(dataUrl, maxDim = 1400, quality = 0.82) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > maxDim || height > maxDim) {
-        const ratio = Math.min(maxDim / width, maxDim / height);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
 
 const ImagePicker = ({ value, onChange, label }) => {
   const { mediaLibrary, addMedia, deleteMedia } = useCMS();
@@ -51,44 +21,11 @@ const ImagePicker = ({ value, onChange, label }) => {
     e.target.value = '';
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      alert('File size exceeds 10MB limit. Please choose a smaller image.');
-      return;
-    }
-
     setUploading(true);
     setUploadError('');
 
     try {
-      const rawDataUrl = await readFileAsDataURL(file);
-      let finalUrl = '';
-
-      try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: file.name,
-            dataUrl: rawDataUrl
-          })
-        });
-
-        const result = await res.json().catch(() => null);
-        if (res.ok && result?.success && result?.url) {
-          finalUrl = result.url;
-        } else if (res.status >= 400 && result?.error) {
-          throw new Error(result.error);
-        }
-      } catch (serverErr) {
-        // Fallback: compress image cleanly if static hosting without disk storage
-        console.warn('[7Hills Upload] Server upload unavailable, compressing locally:', serverErr.message);
-        finalUrl = await compressImageDataUrl(rawDataUrl);
-      }
-
-      if (!finalUrl) {
-        finalUrl = await compressImageDataUrl(rawDataUrl);
-      }
-
+      const finalUrl = await uploadImageFile(file);
       addMedia({ name: file.name, url: finalUrl });
       onChange(finalUrl);
       if (modalOpen) setModalOpen(false);
