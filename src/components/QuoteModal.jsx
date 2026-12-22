@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Send, Calculator } from 'lucide-react';
+import { X, Send, Calculator, Phone } from 'lucide-react';
 import { useCMS } from '../context/CMSContext';
 import { getContactInfo } from '../utils/contactHelpers';
 
@@ -33,7 +33,7 @@ const QuoteModal = ({ isOpen, onClose, selectedService = 'Wall Texture' }) => {
     } catch (_) {}
 
     const msg = `Hi ${contact.companyName} Team,\n\nI would like a Free Quote for:\n- Name: ${name}\n- Phone: ${phone}\n- Finish Type: ${finishType}\n- Approx Area: ${area} Sq. Ft.\n- Property Type: ${propertyType}`;
-    window.open(contact.buildWhatsAppUrl(msg), '_blank');
+    window.open(contact.buildQuoteWhatsAppUrl(msg), '_blank');
     onClose();
   };
 
@@ -205,8 +205,25 @@ const QuoteModal = ({ isOpen, onClose, selectedService = 'Wall Texture' }) => {
 
           <button type="submit" className="btn btn-whatsapp" style={{ width: '100%', marginTop: '0.5rem' }}>
             <Send size={18} />
-            <span>Send Request on WhatsApp ({contact.primaryPhone})</span>
+            <span>Send Request on WhatsApp ({contact.quotePhone})</span>
           </button>
+
+          <a
+            href={contact.quoteTelHref}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.45rem',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              color: 'var(--accent-gold)',
+              textDecoration: 'none'
+            }}
+          >
+            <Phone size={14} />
+            <span>Or Call Quote Desk: {contact.quotePhone}</span>
+          </a>
         </form>
       </div>
     </div>

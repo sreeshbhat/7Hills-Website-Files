@@ -846,14 +846,27 @@ const AdminDashboard = () => {
 
                 <h4 style={{ color: '#CBD5E1', fontSize: '0.95rem', marginTop: '0.5rem', marginBottom: '0.2rem' }}>Social Media & WhatsApp</h4>
 
-                <div>
-                  <label className="cms-label">WhatsApp Number (e.g. 919611376688)</label>
-                  <input 
-                    type="text" 
-                    value={draftData.global.whatsappNumber} 
-                    onChange={(e) => updateDraftField('global.whatsappNumber', e.target.value)} 
-                    className="cms-input"
-                  />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div>
+                    <label className="cms-label">WhatsApp Number (e.g. 919611376688)</label>
+                    <input 
+                      type="text" 
+                      value={draftData.global.whatsappNumber || ''} 
+                      onChange={(e) => updateDraftField('global.whatsappNumber', e.target.value)} 
+                      placeholder="e.g. 919611376688"
+                      className="cms-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="cms-label">Request Quote Button Phone Number</label>
+                    <input 
+                      type="text" 
+                      value={draftData.global.quotePhone || ''} 
+                      onChange={(e) => updateDraftField('global.quotePhone', e.target.value)} 
+                      placeholder="Dedicated number for Request Quote modal"
+                      className="cms-input"
+                    />
+                  </div>
                 </div>
 
                 <div>

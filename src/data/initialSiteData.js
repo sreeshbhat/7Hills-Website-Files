@@ -101,6 +101,7 @@ export const initialSiteData = {
     displayCenterHours: "Monday–Saturday: 10:00 AM–6:00 PM | Sunday: Holiday",
     logoUrl: "/Logo.jpeg",
     whatsappNumber: "919611376688",
+    quotePhone: "919611376688",
     whatsappMessage: "Hello 7Hills Wall Texture! I would like to inquire about architectural wall finishes.",
     instagram: "https://www.instagram.com/balaji.walltexture",
     facebook: "https://www.facebook.com/balajiwalltexture2",

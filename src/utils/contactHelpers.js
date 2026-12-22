@@ -22,6 +22,8 @@ export function getContactInfo(siteData) {
   const primaryPhone = (global.phone || '9611376688').trim();
   const altPhone = (global.altPhone || '').trim();
   const whatsappNumber = formatWhatsAppNumber(global.whatsappNumber, primaryPhone);
+  const quotePhone = (global.quotePhone || global.whatsappNumber || primaryPhone).trim();
+  const quoteWhatsappNumber = formatWhatsAppNumber(global.quotePhone, whatsappNumber);
   const email = (global.email || '7hillswalltexture@gmail.com').trim();
   const address = (global.address || contactPage.experienceCenterAddress || 'Jayanagar 4th T Block, Bengaluru, Karnataka, India').trim();
   const companyName = (global.companyName || '7Hills Wall Texture').trim();
@@ -36,6 +38,11 @@ export function getContactInfo(siteData) {
     return message ? `${base}?text=${encodeURIComponent(message)}` : base;
   };
 
+  const buildQuoteWhatsAppUrl = (message = '') => {
+    const base = `https://wa.me/${quoteWhatsappNumber}`;
+    return message ? `${base}?text=${encodeURIComponent(message)}` : base;
+  };
+
   return {
     primaryPhone,
     altPhone,
@@ -43,7 +50,11 @@ export function getContactInfo(siteData) {
     telHref: formatTelHref(primaryPhone),
     altTelHref: altPhone ? formatTelHref(altPhone) : null,
     whatsappNumber,
+    quotePhone,
+    quoteWhatsappNumber,
+    quoteTelHref: formatTelHref(quotePhone),
     buildWhatsAppUrl,
+    buildQuoteWhatsAppUrl,
     email,
     mailtoHref: `mailto:${email}`,
     address,
