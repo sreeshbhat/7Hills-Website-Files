@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { initialSiteData } from '../data/initialSiteData';
 
 const CMSContext = createContext();
@@ -41,40 +41,75 @@ const defaultCredentials = {
   password: 'admin123'
 };
 
+function safeSetLocalStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    console.warn(`[7Hills CMS] LocalStorage save skipped for ${key}:`, e.message);
+    return false;
+  }
+}
+
+function mergeSiteData(parsed) {
+  if (!parsed || typeof parsed !== 'object') return initialSiteData;
+  return {
+    ...initialSiteData,
+    ...parsed,
+    global: {
+      ...initialSiteData.global,
+      ...(parsed.global || {})
+    },
+    beforeAfter: {
+      ...initialSiteData.beforeAfter,
+      ...(parsed.beforeAfter || {}),
+      items: (parsed.beforeAfter?.items && parsed.beforeAfter.items.length > 0)
+        ? parsed.beforeAfter.items
+        : initialSiteData.beforeAfter.items
+    },
+    sectionVisibility: {
+      ...initialSiteData.sectionVisibility,
+      ...(parsed.sectionVisibility || {})
+    },
+    seo: {
+      ...initialSiteData.seo,
+      ...(parsed.seo || {})
+    },
+    aboutPage: {
+      ...initialSiteData.aboutPage,
+      ...(parsed.aboutPage || {})
+    },
+    contactPage: {
+      ...initialSiteData.contactPage,
+      ...(parsed.contactPage || {})
+    }
+  };
+}
+
+function mergeMediaLibraries(serverItems) {
+  const map = new Map();
+  const addUnique = (item) => {
+    if (item && item.url && !map.has(item.url)) {
+      map.set(item.url, item);
+    }
+  };
+  if (Array.isArray(serverItems)) {
+    serverItems.forEach(addUnique);
+  }
+  defaultMediaLibrary.forEach(addUnique);
+  return Array.from(map.values());
+}
+
 export const CMSProvider = ({ children }) => {
   // 1. Published Site Data State
   const [siteData, setSiteData] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        // Deep merge with initialSiteData to ensure new sections and sectionVisibility are preserved
-        return {
-          ...initialSiteData,
-          ...parsed,
-          beforeAfter: {
-            ...initialSiteData.beforeAfter,
-            ...(parsed.beforeAfter || {}),
-            items: (parsed.beforeAfter?.items && parsed.beforeAfter.items[0]?.beforeImage?.includes('stonecrete'))
-              ? parsed.beforeAfter.items
-              : initialSiteData.beforeAfter.items
-          },
-          sectionVisibility: {
-            ...initialSiteData.sectionVisibility,
-            ...(parsed.sectionVisibility || {})
-          },
-          seo: {
-            ...initialSiteData.seo,
-            ...(parsed.seo || {})
-          },
-          aboutPage: {
-            ...initialSiteData.aboutPage,
-            ...(parsed.aboutPage || {})
-          }
-        };
+        return mergeSiteData(JSON.parse(saved));
       }
     } catch (e) {
-      console.error("Failed to parse saved site data", e);
+      console.error('Failed to parse saved site data', e);
     }
     return initialSiteData;
   });
@@ -84,30 +119,7 @@ export const CMSProvider = ({ children }) => {
     try {
       const savedDraft = localStorage.getItem(DRAFT_KEY);
       if (savedDraft) {
-        const parsedDraft = JSON.parse(savedDraft);
-        return {
-          ...initialSiteData,
-          ...parsedDraft,
-          beforeAfter: {
-            ...initialSiteData.beforeAfter,
-            ...(parsedDraft.beforeAfter || {}),
-            items: (parsedDraft.beforeAfter?.items && parsedDraft.beforeAfter.items[0]?.beforeImage?.includes('stonecrete'))
-              ? parsedDraft.beforeAfter.items
-              : initialSiteData.beforeAfter.items
-          },
-          sectionVisibility: {
-            ...initialSiteData.sectionVisibility,
-            ...(parsedDraft.sectionVisibility || {})
-          },
-          seo: {
-            ...initialSiteData.seo,
-            ...(parsedDraft.seo || {})
-          },
-          aboutPage: {
-            ...initialSiteData.aboutPage,
-            ...(parsedDraft.aboutPage || {})
-          }
-        };
+        return mergeSiteData(JSON.parse(savedDraft));
       }
     } catch (e) {}
     return siteData;
@@ -118,19 +130,75 @@ export const CMSProvider = ({ children }) => {
     try {
       const savedMedia = localStorage.getItem(MEDIA_KEY);
       if (savedMedia) {
-        return JSON.parse(savedMedia);
+        return mergeMediaLibraries(JSON.parse(savedMedia));
       }
     } catch (e) {}
     return defaultMediaLibrary;
   });
 
-  // Save mediaLibrary to localStorage
+  const initialPublishedRef = useRef(JSON.stringify(siteData));
+
+  // Fetch authoritative published CMS data & media library from backend server on mount
   useEffect(() => {
-    try {
-      localStorage.setItem(MEDIA_KEY, JSON.stringify(mediaLibrary));
-    } catch (e) {
-      console.error("Failed to save media library", e);
-    }
+    let active = true;
+    fetch('/api/cms')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload?.success) return;
+
+        if (payload.siteData) {
+          const mergedServer = mergeSiteData(payload.siteData);
+          setSiteData(mergedServer);
+          safeSetLocalStorage(STORAGE_KEY, mergedServer);
+
+          // Update draftData if there are no pending local edits compared to previous published state
+          setDraftData((prevDraft) => {
+            const hasLocalPending = JSON.stringify(prevDraft) !== initialPublishedRef.current;
+            initialPublishedRef.current = JSON.stringify(mergedServer);
+            if (!hasLocalPending) {
+              safeSetLocalStorage(DRAFT_KEY, mergedServer);
+              return mergedServer;
+            }
+            return prevDraft;
+          });
+        }
+
+        if (Array.isArray(payload.mediaLibrary)) {
+          const mergedMedia = mergeMediaLibraries(payload.mediaLibrary);
+          setMediaLibrary(mergedMedia);
+          safeSetLocalStorage(MEDIA_KEY, mergedMedia);
+        }
+      })
+      .catch((err) => {
+        console.warn('[7Hills CMS] Using local cached data (server sync unavailable):', err.message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Listen for cross-tab/iframe storage updates so Admin live preview stays synced
+  useEffect(() => {
+    const handleStorage = (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          setSiteData(mergeSiteData(JSON.parse(e.newValue)));
+        } catch (_) {}
+      }
+      if (e.key === MEDIA_KEY && e.newValue) {
+        try {
+          setMediaLibrary(mergeMediaLibraries(JSON.parse(e.newValue)));
+        } catch (_) {}
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  // Save mediaLibrary to localStorage safely
+  useEffect(() => {
+    safeSetLocalStorage(MEDIA_KEY, mediaLibrary);
   }, [mediaLibrary]);
 
   // Check if draft has unsaved changes compared to published siteData
@@ -144,22 +212,18 @@ export const CMSProvider = ({ children }) => {
         return JSON.parse(savedAuth);
       }
     } catch (e) {
-      console.error("Failed to parse saved auth", e);
+      console.error('Failed to parse saved auth', e);
     }
     return null;
   });
 
-  // Save draftData changes to LocalStorage
+  // Save draftData changes to LocalStorage safely
   useEffect(() => {
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
-      window.dispatchEvent(new Event('cms_draft_updated'));
-    } catch (e) {
-      console.error("Failed to save draft data", e);
-    }
+    safeSetLocalStorage(DRAFT_KEY, draftData);
+    window.dispatchEvent(new Event('cms_draft_updated'));
   }, [draftData]);
 
-  // Add media item to library
+  // Add media item to library & persist to server
   const addMedia = (item) => {
     const newItem = {
       id: `media-${Date.now()}`,
@@ -168,13 +232,35 @@ export const CMSProvider = ({ children }) => {
       isDefault: false,
       uploadedAt: new Date().toISOString()
     };
-    setMediaLibrary((prev) => [newItem, ...prev]);
+    setMediaLibrary((prev) => {
+      const next = [newItem, ...prev.filter((m) => m.url !== newItem.url)];
+      fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaLibrary: next })
+      }).catch(() => {});
+      return next;
+    });
     return newItem;
   };
 
-  // Delete media item from library
+  // Delete media item from library & server
   const deleteMedia = (id) => {
-    setMediaLibrary((prev) => prev.filter((m) => m.id !== id && m.url !== id));
+    setMediaLibrary((prev) => {
+      const target = prev.find((m) => m.id === id || m.url === id);
+      if (target?.url && target.url.startsWith('/uploads/')) {
+        fetch(`/api/upload?url=${encodeURIComponent(target.url)}`, {
+          method: 'DELETE'
+        }).catch(() => {});
+      }
+      const next = prev.filter((m) => m.id !== id && m.url !== id);
+      fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mediaLibrary: next })
+      }).catch(() => {});
+      return next;
+    });
   };
 
   // Deep update draft helper (e.g. "global.companyName", value)
@@ -198,32 +284,70 @@ export const CMSProvider = ({ children }) => {
     setDraftData(newData);
   };
 
-  // PUBLISH DRAFT TO LIVE SITE
-  const publishChanges = () => {
+  // PUBLISH DRAFT TO LIVE SITE (saves to server + localStorage)
+  const publishChanges = async () => {
     try {
+      let serverSaved = false;
+      try {
+        const res = await fetch('/api/cms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            siteData: draftData,
+            mediaLibrary
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.success) {
+            serverSaved = true;
+          }
+        }
+      } catch (serverErr) {
+        console.warn('[7Hills CMS] Server publish failed, falling back to browser storage:', serverErr.message);
+      }
+
       setSiteData(draftData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(draftData));
+      initialPublishedRef.current = JSON.stringify(draftData);
+      safeSetLocalStorage(STORAGE_KEY, draftData);
       window.dispatchEvent(new Event('cms_published_updated'));
-      return { success: true, message: "Changes published & live on website!" };
+
+      return {
+        success: true,
+        serverSaved,
+        message: serverSaved
+          ? 'Changes saved & published live for all visitors!'
+          : 'Changes saved locally in browser (server endpoint unavailable).'
+      };
     } catch (e) {
-      return { success: false, message: "Publish failed: " + e.message };
+      return { success: false, message: 'Publish failed: ' + e.message };
     }
   };
 
   // DISCARD UNSAVED DRAFT CHANGES
   const discardDraft = () => {
     setDraftData(siteData);
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(siteData));
+    safeSetLocalStorage(DRAFT_KEY, siteData);
   };
 
   // Reset to original initialSiteData
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
     setSiteData(initialSiteData);
     setDraftData(initialSiteData);
     setMediaLibrary(defaultMediaLibrary);
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(MEDIA_KEY);
+    try {
+      await fetch('/api/cms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          siteData: initialSiteData,
+          mediaLibrary: defaultMediaLibrary
+        })
+      });
+    } catch (_) {}
   };
 
   // Export JSON file
@@ -232,10 +356,10 @@ export const CMSProvider = ({ children }) => {
       siteData: draftData,
       mediaLibrary
     };
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportObj, null, 2));
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `7hills_siteData_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `7hills_siteData_${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -247,17 +371,17 @@ export const CMSProvider = ({ children }) => {
       const parsed = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
       if (parsed) {
         if (parsed.siteData) {
-          setDraftData(parsed.siteData);
-          if (parsed.mediaLibrary) setMediaLibrary(parsed.mediaLibrary);
+          setDraftData(mergeSiteData(parsed.siteData));
+          if (parsed.mediaLibrary) setMediaLibrary(mergeMediaLibraries(parsed.mediaLibrary));
         } else if (typeof parsed === 'object') {
-          setDraftData(parsed);
+          setDraftData(mergeSiteData(parsed));
         }
-        return { success: true, message: "Data imported into draft! Click Save Changes to publish." };
+        return { success: true, message: 'Data imported into draft! Click Save & Publish Changes to go live.' };
       }
     } catch (e) {
-      return { success: false, message: "Invalid JSON format: " + e.message };
+      return { success: false, message: 'Invalid JSON format: ' + e.message };
     }
-    return { success: false, message: "Import failed. Invalid data structure." };
+    return { success: false, message: 'Import failed. Invalid data structure.' };
   };
 
   // Login handler
@@ -273,7 +397,7 @@ export const CMSProvider = ({ children }) => {
     if (email.trim().toLowerCase() === savedCreds.email.toLowerCase() && password === savedCreds.password) {
       const sessionUser = { email: savedCreds.email, role: 'admin', loggedInAt: new Date().toISOString() };
       setUser(sessionUser);
-      localStorage.setItem(AUTH_KEY, JSON.stringify(sessionUser));
+      safeSetLocalStorage(AUTH_KEY, sessionUser);
       return { success: true };
     }
     return { success: false, message: 'Invalid email address or password.' };
@@ -288,11 +412,11 @@ export const CMSProvider = ({ children }) => {
   // Update Credentials
   const updateCredentials = (newEmail, newPassword) => {
     const creds = { email: newEmail, password: newPassword };
-    localStorage.setItem(CREDENTIALS_KEY, JSON.stringify(creds));
+    safeSetLocalStorage(CREDENTIALS_KEY, creds);
     if (user) {
       setUser((prev) => ({ ...prev, email: newEmail }));
     }
-    return { success: true, message: "Admin login credentials updated successfully!" };
+    return { success: true, message: 'Admin login credentials updated successfully!' };
   };
 
   return (

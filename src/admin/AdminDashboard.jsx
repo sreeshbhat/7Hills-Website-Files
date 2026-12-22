@@ -33,6 +33,8 @@ const AdminDashboard = () => {
 
   // Notification Toast State
   const [toastMessage, setToastMessage] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
 
   // Password Settings State
   const [newEmail, setNewEmail] = useState(user?.email || 'admin@7hills.com');
@@ -61,12 +63,18 @@ const AdminDashboard = () => {
   };
 
   // Publish / Save Changes Handler
-  const handleSaveAndPublish = () => {
-    const res = publishChanges();
-    if (res.success) {
-      showToast("🎉 Changes saved & published live to the website!");
-    } else {
-      alert(res.message);
+  const handleSaveAndPublish = async () => {
+    setIsSaving(true);
+    try {
+      const res = await publishChanges();
+      if (res.success) {
+        setPreviewKey((k) => k + 1);
+        showToast(res.message || "🎉 Changes saved & published live to the website!");
+      } else {
+        alert(res.message);
+      }
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -181,7 +189,7 @@ const AdminDashboard = () => {
           {/* SAVE & PUBLISH CHANGES BUTTON (Glowing when unsaved) */}
           <button 
             onClick={handleSaveAndPublish}
-            disabled={!hasUnsavedChanges}
+            disabled={!hasUnsavedChanges || isSaving}
             style={{
               padding: '0.55rem 1.25rem',
               borderRadius: '8px',
@@ -192,7 +200,7 @@ const AdminDashboard = () => {
               color: hasUnsavedChanges ? '#000' : '#94A3B8',
               fontSize: '0.85rem',
               fontWeight: 800,
-              cursor: hasUnsavedChanges ? 'pointer' : 'default',
+              cursor: hasUnsavedChanges && !isSaving ? 'pointer' : 'default',
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
@@ -201,7 +209,7 @@ const AdminDashboard = () => {
             }}
           >
             <Save size={16} />
-            <span>{hasUnsavedChanges ? 'Save & Publish Changes' : 'All Changes Saved'}</span>
+            <span>{isSaving ? 'Publishing...' : (hasUnsavedChanges ? 'Save & Publish Changes' : 'All Changes Saved')}</span>
           </button>
 
           {/* Discard Draft Button */}
@@ -277,9 +285,10 @@ const AdminDashboard = () => {
           </button>
 
           <button 
-            onClick={() => {
+            onClick={async () => {
               if (window.confirm("Reset all site content back to initial defaults?")) {
-                resetToDefaults();
+                await resetToDefaults();
+                setPreviewKey((k) => k + 1);
                 showToast("Reset to initial defaults!");
               }
             }}
@@ -788,20 +797,22 @@ const AdminDashboard = () => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
-                    <label className="cms-label">Primary Phone</label>
+                    <label className="cms-label">Primary Phone (Header, Footer, Call CTAs)</label>
                     <input 
                       type="text" 
-                      value={draftData.global.phone} 
+                      value={draftData.global.phone || ''} 
                       onChange={(e) => updateDraftField('global.phone', e.target.value)} 
+                      placeholder="e.g. +91 96113 76688"
                       className="cms-input"
                     />
                   </div>
                   <div>
-                    <label className="cms-label">Alternate Phone</label>
+                    <label className="cms-label">Alternate / 2nd Phone Number</label>
                     <input 
                       type="text" 
-                      value={draftData.global.altPhone} 
+                      value={draftData.global.altPhone || ''} 
                       onChange={(e) => updateDraftField('global.altPhone', e.target.value)} 
+                      placeholder="e.g. +91 93710 01903"
                       className="cms-input"
                     />
                   </div>
@@ -2355,6 +2366,7 @@ const AdminDashboard = () => {
               position: 'relative'
             }}>
               <iframe 
+                key={previewKey}
                 title="Live CMS Preview" 
                 src={previewPath} 
                 style={{

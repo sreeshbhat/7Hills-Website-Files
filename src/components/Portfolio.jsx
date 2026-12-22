@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { Image as ImageIcon, ZoomIn, X, Search, Sparkles, Send, ShieldCheck, MapPin } from 'lucide-react';
 
 import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const Portfolio = ({ hideHeader = false }) => {
   const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxImage, setLightboxImage] = useState(null);
@@ -39,8 +41,8 @@ const Portfolio = ({ hideHeader = false }) => {
   });
 
   const handleInquireWhatsApp = (projectTitle) => {
-    const text = `Hi 7Hills Wall Texture Team,%0A%0AI am interested in getting details and a quote for: ${projectTitle}. Please advise!`;
-    window.open(`https://wa.me/919611376688?text=${text}`, '_blank');
+    const text = `Hi ${contact.companyName} Team,\n\nI am interested in getting details and a quote for: ${projectTitle}. Please advise!`;
+    window.open(contact.buildWhatsAppUrl(text), '_blank');
   };
 
   return (

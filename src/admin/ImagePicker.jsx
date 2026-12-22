@@ -1,41 +1,113 @@
 import React, { useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useCMS } from '../context/CMSContext';
-import { Image as ImageIcon, Upload, Trash2, Check, X, Search, Plus, ExternalLink } from 'lucide-react';
+import { Image as ImageIcon, Upload, Trash2, Check, X, Search, Plus, ExternalLink, Loader2 } from 'lucide-react';
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => resolve(event.target.result);
+    reader.onerror = () => reject(new Error('Failed to read selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageDataUrl(dataUrl, maxDim = 1400, quality = 0.82) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const ratio = Math.min(maxDim / width, maxDim / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 const ImagePicker = ({ value, onChange, label }) => {
   const { mediaLibrary, addMedia, deleteMedia } = useCMS();
   const [modalOpen, setModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showUrlInput, setShowUrlInput] = useState(false);
-  
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
   const fileInputRef = useRef(null);
   const modalFileInputRef = useRef(null);
 
-  // File Upload Handler (converts file to DataURL base64 & adds to Media Library)
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        alert("File size exceeds 5MB limit. Please choose a smaller image.");
-        return;
+  // Upload image to backend /api/upload (falls back to compressed DataURL if server upload unavailable)
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert('File size exceeds 10MB limit. Please choose a smaller image.');
+      return;
+    }
+
+    setUploading(true);
+    setUploadError('');
+
+    try {
+      const rawDataUrl = await readFileAsDataURL(file);
+      let finalUrl = '';
+
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: file.name,
+            dataUrl: rawDataUrl
+          })
+        });
+
+        const result = await res.json().catch(() => null);
+        if (res.ok && result?.success && result?.url) {
+          finalUrl = result.url;
+        } else if (res.status >= 400 && result?.error) {
+          throw new Error(result.error);
+        }
+      } catch (serverErr) {
+        // Fallback: compress image cleanly if static hosting without disk storage
+        console.warn('[7Hills Upload] Server upload unavailable, compressing locally:', serverErr.message);
+        finalUrl = await compressImageDataUrl(rawDataUrl);
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target.result;
-        addMedia({ name: file.name, url: dataUrl });
-        onChange(dataUrl);
-        if (modalOpen) setModalOpen(false);
-      };
-      reader.readAsDataURL(file);
+
+      if (!finalUrl) {
+        finalUrl = await compressImageDataUrl(rawDataUrl);
+      }
+
+      addMedia({ name: file.name, url: finalUrl });
+      onChange(finalUrl);
+      if (modalOpen) setModalOpen(false);
+    } catch (err) {
+      const msg = err.message || 'Image upload failed.';
+      setUploadError(msg);
+      alert(msg);
+    } finally {
+      setUploading(false);
     }
   };
 
   // Filter Media Library by search query
-  const filteredMedia = mediaLibrary.filter(m => 
-    m.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    m.url.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredMedia = mediaLibrary.filter(m =>
+    (m.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (m.url || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const safeValue = value || '';
 
   // Modal JSX rendered outside component hierarchy via createPortal
   const modalContent = modalOpen ? (
@@ -47,7 +119,7 @@ const ImagePicker = ({ value, onChange, label }) => {
       bottom: 0,
       background: 'rgba(0, 0, 0, 0.85)',
       backdropFilter: 'blur(6px)',
-      zIndex: 9999999, // Highest possible z-index
+      zIndex: 9999999,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -94,7 +166,8 @@ const ImagePicker = ({ value, onChange, label }) => {
 
             <button
               type="button"
-              onClick={() => modalFileInputRef.current.click()}
+              disabled={uploading}
+              onClick={() => modalFileInputRef.current?.click()}
               style={{
                 padding: '0.45rem 0.9rem',
                 borderRadius: '8px',
@@ -103,14 +176,15 @@ const ImagePicker = ({ value, onChange, label }) => {
                 color: '#000',
                 fontWeight: 700,
                 fontSize: '0.8rem',
-                cursor: 'pointer',
+                cursor: uploading ? 'wait' : 'pointer',
+                opacity: uploading ? 0.7 : 1,
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.35rem'
               }}
             >
-              <Plus size={15} />
-              <span>Upload New Image</span>
+              {uploading ? <Loader2 size={15} /> : <Plus size={15} />}
+              <span>{uploading ? 'Uploading...' : 'Upload New Image'}</span>
             </button>
 
             <button
@@ -150,6 +224,11 @@ const ImagePicker = ({ value, onChange, label }) => {
               }}
             />
           </div>
+          {uploadError && (
+            <div style={{ marginTop: '0.6rem', color: '#FCA5A5', fontSize: '0.8rem' }}>
+              {uploadError}
+            </div>
+          )}
         </div>
 
         {/* Media Gallery Grid Container */}
@@ -167,7 +246,7 @@ const ImagePicker = ({ value, onChange, label }) => {
             </div>
           ) : (
             filteredMedia.map((m) => {
-              const isSelected = value === m.url;
+              const isSelected = safeValue === m.url;
               return (
                 <div
                   key={m.id || m.url}
@@ -240,8 +319,8 @@ const ImagePicker = ({ value, onChange, label }) => {
                       onClick={(e) => {
                         e.stopPropagation();
                         if (window.confirm(`Delete "${m.name}" from Media Library?`)) {
-                          deleteMedia(m.id);
-                          if (value === m.url) onChange('');
+                          deleteMedia(m.id || m.url);
+                          if (safeValue === m.url) onChange('');
                         }
                       }}
                       style={{
@@ -329,9 +408,9 @@ const ImagePicker = ({ value, onChange, label }) => {
             alignItems: 'center',
             justifyContent: 'center'
           }}>
-            {value ? (
+            {safeValue ? (
               <img 
-                src={value} 
+                src={safeValue} 
                 alt="Preview" 
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -350,7 +429,9 @@ const ImagePicker = ({ value, onChange, label }) => {
               overflow: 'hidden',
               textOverflow: 'ellipsis'
             }}>
-              {value ? value.slice(value.lastIndexOf('/') + 1) || 'Custom Image' : 'No image selected'}
+              {safeValue
+                ? (safeValue.startsWith('data:') ? 'Uploaded Custom Image' : safeValue.slice(safeValue.lastIndexOf('/') + 1) || 'Custom Image')
+                : 'No image selected'}
             </div>
             <div style={{
               fontSize: '0.7rem',
@@ -359,7 +440,9 @@ const ImagePicker = ({ value, onChange, label }) => {
               overflow: 'hidden',
               textOverflow: 'ellipsis'
             }}>
-              {value || 'Click Browse to pick from media library'}
+              {safeValue
+                ? (safeValue.startsWith('data:') ? 'Stored compressed image' : safeValue)
+                : 'Click Browse or Upload to add an image'}
             </div>
           </div>
         </div>
@@ -400,7 +483,8 @@ const ImagePicker = ({ value, onChange, label }) => {
 
           <button
             type="button"
-            onClick={() => fileInputRef.current.click()}
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
             style={{
               padding: '0.35rem 0.55rem',
               borderRadius: '6px',
@@ -409,7 +493,8 @@ const ImagePicker = ({ value, onChange, label }) => {
               color: '#CBD5E1',
               fontWeight: 600,
               fontSize: '0.75rem',
-              cursor: 'pointer',
+              cursor: uploading ? 'wait' : 'pointer',
+              opacity: uploading ? 0.7 : 1,
               display: 'flex',
               alignItems: 'center',
               gap: '0.25rem',
@@ -417,8 +502,8 @@ const ImagePicker = ({ value, onChange, label }) => {
             }}
             title="Upload new image from local computer"
           >
-            <Upload size={13} />
-            <span>Upload</span>
+            {uploading ? <Loader2 size={13} /> : <Upload size={13} />}
+            <span>{uploading ? 'Uploading...' : 'Upload'}</span>
           </button>
 
           <button
@@ -437,7 +522,7 @@ const ImagePicker = ({ value, onChange, label }) => {
             <ExternalLink size={13} />
           </button>
 
-          {value && (
+          {safeValue && (
             <button
               type="button"
               onClick={() => onChange('')}
@@ -464,7 +549,7 @@ const ImagePicker = ({ value, onChange, label }) => {
         <div style={{ marginTop: '0.3rem', width: '100%' }}>
           <input 
             type="text" 
-            value={value} 
+            value={safeValue} 
             onChange={(e) => onChange(e.target.value)} 
             placeholder="Paste image URL string here (e.g. /images/7hills/...)"
             className="cms-input"

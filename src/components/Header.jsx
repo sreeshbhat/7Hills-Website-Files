@@ -3,9 +3,11 @@ import { Link, NavLink } from 'react-router-dom';
 import { MapPin, Mail, MessageCircle, Facebook, Linkedin, Instagram, Youtube, Menu, X, Sun, Moon, Phone, ArrowRight } from 'lucide-react';
 
 import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
   const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -64,8 +66,8 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
           {/* Logo & Brand Name with Diagonal Gold Slash Accent */}
           <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', position: 'relative' }}>
             <img 
-              src="/Logo.jpeg" 
-              alt="7Hills Wall Texture Logo" 
+              src={contact.logoUrl} 
+              alt={`${contact.companyName} Logo`} 
               style={{
                 height: '46px',
                 width: 'auto',
@@ -80,9 +82,10 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
                 fontWeight: 900,
                 color: 'var(--accent-gold)',
                 letterSpacing: '0.04em',
-                lineHeight: 1.1
+                lineHeight: 1.1,
+                textTransform: 'uppercase'
               }}>
-                7HILLS WALL TEXTURE
+                {contact.companyName}
               </div>
               <div style={{
                 fontSize: '0.68rem',
@@ -91,7 +94,7 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase'
               }}>
-                Transforming Walls. Elevating Spaces.
+                {contact.tagline}
               </div>
             </div>
           </Link>
@@ -115,12 +118,12 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
               </div>
               <div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>Office Address</div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>Bangalore – India</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{contact.address.split(',')[0] || 'Bengaluru'}</div>
               </div>
             </div>
 
             {/* Email */}
-            <a href="mailto:7hillswalltexture@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <a href={contact.mailtoHref} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{
                 width: '36px',
                 height: '36px',
@@ -135,12 +138,12 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
               </div>
               <div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>Send Email</div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>7hillswalltexture@gmail.com</div>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{contact.email}</div>
               </div>
             </a>
 
-            {/* WhatsApp */}
-            <a href="tel:9611376688" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            {/* Call / WhatsApp */}
+            <a href={contact.telHref} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{
                 width: '36px',
                 height: '36px',
@@ -154,18 +157,21 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
                 <MessageCircle size={18} />
               </div>
               <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>Whatsapp Us</div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-main)' }}>+91 9611376688</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>Call / WhatsApp</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                  {contact.primaryPhone}
+                  {contact.altPhone ? ` | ${contact.altPhone}` : ''}
+                </div>
               </div>
             </a>
 
             {/* Social Icons */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', borderLeft: '1px solid var(--border-subtle)', paddingLeft: '1rem' }}>
               {[
-                { icon: <Facebook size={14} />, href: 'https://facebook.com' },
+                { icon: <Facebook size={14} />, href: contact.facebook },
                 { icon: <Linkedin size={14} />, href: 'https://linkedin.com' },
-                { icon: <Instagram size={14} />, href: 'https://instagram.com' },
-                { icon: <Youtube size={14} />, href: 'https://youtube.com' }
+                { icon: <Instagram size={14} />, href: contact.instagram },
+                { icon: <Youtube size={14} />, href: contact.youtube }
               ].map((item, idx) => (
                 <a 
                   key={idx} 
@@ -448,7 +454,7 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
         {/* Drawer Footer: Quick Call & Quote Actions */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
           <a 
-            href="tel:9611376688"
+            href={contact.telHref}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -463,7 +469,7 @@ const Header = ({ onOpenQuote, theme = 'light', onToggleTheme }) => {
             }}
           >
             <Phone size={16} color="var(--accent-gold)" />
-            <span>Call: 9611376688</span>
+            <span>Call: {contact.primaryPhone}</span>
           </a>
 
           <button 

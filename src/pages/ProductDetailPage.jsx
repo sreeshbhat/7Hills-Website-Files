@@ -266,9 +266,11 @@ const productsData = {
 
 import { useCMS } from '../context/CMSContext';
 import SEO from '../components/SEO';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const ProductDetailPage = ({ onOpenQuote }) => {
   const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const { productId } = useParams();
   const [selectedImage, setSelectedImage] = useState(null);
 
@@ -278,8 +280,8 @@ const ProductDetailPage = ({ onOpenQuote }) => {
                   siteData.products[0];
 
   const handleWhatsAppInquiry = () => {
-    const text = `Hi 7Hills Wall Texture Team,%0A%0AI am interested in booking an on-site sample assessment and quote for: *${product.name}*. Please connect with me!`;
-    window.open(`https://wa.me/919611376688?text=${text}`, '_blank');
+    const text = `Hi ${contact.companyName} Team,\n\nI am interested in booking an on-site sample assessment and quote for: *${product.name}*. Please connect with me!`;
+    window.open(contact.buildWhatsAppUrl(text), '_blank');
   };
 
   const productSeoTitle = `${product.name} Bangalore | Seven Hills Wall Texture (7Hills)`;
@@ -419,7 +421,7 @@ const ProductDetailPage = ({ onOpenQuote }) => {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               <button onClick={handleWhatsAppInquiry} className="btn btn-whatsapp" style={{ padding: '0.9rem 2rem' }}>
                 <Send size={18} />
-                <span>Inquire on WhatsApp (9611376688)</span>
+                <span>Inquire on WhatsApp ({contact.primaryPhone})</span>
               </button>
 
               <button onClick={() => onOpenQuote(product.name)} className="btn btn-primary" style={{ padding: '0.9rem 2rem' }}>

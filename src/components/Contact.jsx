@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Phone, Mail, MapPin, Send, MessageCircle, Instagram, Facebook, Youtube, CheckCircle2 } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const Contact = ({ onOpenQuote, initialService = '' }) => {
+  const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
+  const cp = siteData?.contactPage || {};
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -35,8 +40,8 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
       console.error('[Contact Form Email Error]:', err);
     } finally {
       setIsSending(false);
-      const text = `Hi 7Hills Wall Texture Team,%0A%0AMy Name: ${formData.name}%0APhone: ${formData.phone}%0AProject Type: ${formData.projectType}%0ASelected Finish: ${formData.service}%0AMessage: ${formData.message}`;
-      window.open(`https://wa.me/919611376688?text=${text}`, '_blank');
+      const text = `Hi ${contact.companyName} Team,\n\nMy Name: ${formData.name}\nPhone: ${formData.phone}\nProject Type: ${formData.projectType}\nSelected Finish: ${formData.service}\nMessage: ${formData.message}`;
+      window.open(contact.buildWhatsAppUrl(text), '_blank');
       setSubmitted(true);
     }
   };
@@ -75,7 +80,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '2.5rem' }}>
               
               {/* Phone Card */}
-              <a href="tel:9611376688" style={{
+              <a href={contact.telHref} style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '1.25rem',
@@ -95,12 +100,14 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Phone Number</div>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>9611376688</div>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                    {contact.phonesDisplay}
+                  </div>
                 </div>
               </a>
 
               {/* Email Card */}
-              <a href="mailto:7hillswalltexture@gmail.com" style={{
+              <a href={contact.mailtoHref} style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '1.25rem',
@@ -120,7 +127,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Email Address</div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-main)' }}>7hillswalltexture@gmail.com</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-main)' }}>{contact.email}</div>
                 </div>
               </a>
 
@@ -145,7 +152,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Office Address</div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 500, color: 'var(--text-muted)' }}>Bangalore / Karnataka (Details on Request)</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 500, color: 'var(--text-muted)' }}>{cp.experienceCenterAddress || contact.address}</div>
                 </div>
               </div>
 
@@ -158,7 +165,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
               </button>
 
               <a 
-                href="https://wa.me/919611376688?text=Hi%207Hills%20Wall%20Texture,%20I%20would%20like%20to%20request%20a%20wall%20texture%20consultation." 
+                href={contact.buildWhatsAppUrl(`Hi ${contact.companyName}, I would like to request a wall texture consultation.`)} 
                 target="_blank" 
                 rel="noreferrer" 
                 className="btn btn-whatsapp"
@@ -167,7 +174,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
                 <span>WhatsApp Us</span>
               </a>
 
-              <a href="tel:9611376688" className="btn btn-secondary">
+              <a href={contact.telHref} className="btn btn-secondary">
                 <Phone size={18} />
                 <span>Call Now</span>
               </a>
@@ -180,10 +187,10 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
               </div>
               <div style={{ display: 'flex', gap: '1rem' }}>
                 {[
-                  { name: 'Instagram', icon: <Instagram size={20} />, href: 'https://instagram.com' },
-                  { name: 'Facebook', icon: <Facebook size={20} />, href: 'https://facebook.com' },
-                  { name: 'YouTube', icon: <Youtube size={20} />, href: 'https://youtube.com' },
-                  { name: 'WhatsApp', icon: <MessageCircle size={20} />, href: 'https://wa.me/919611376688' }
+                  { name: 'Instagram', icon: <Instagram size={20} />, href: contact.instagram },
+                  { name: 'Facebook', icon: <Facebook size={20} />, href: contact.facebook },
+                  { name: 'YouTube', icon: <Youtube size={20} />, href: contact.youtube },
+                  { name: 'WhatsApp', icon: <MessageCircle size={20} />, href: contact.buildWhatsAppUrl() }
                 ].map((social, idx) => (
                   <a 
                     key={idx}
@@ -241,7 +248,7 @@ const Contact = ({ onOpenQuote, initialService = '' }) => {
                 <CheckCircle2 size={48} color="var(--accent-gold)" style={{ margin: '0 auto 1rem auto' }} />
                 <h4 style={{ fontSize: '1.3rem', color: 'var(--text-main)', marginBottom: '0.5rem' }}>Thank You!</h4>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-                  Your inquiry has been formatted. If WhatsApp did not open automatically, call us at <strong>9611376688</strong>.
+                  Your inquiry has been formatted. If WhatsApp did not open automatically, call us at <strong>{contact.primaryPhone}</strong>.
                 </p>
                 <button 
                   onClick={() => setSubmitted(false)}

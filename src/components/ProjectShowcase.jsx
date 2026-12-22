@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Briefcase, Building2, MapPin, Layers, ExternalLink, ArrowRight } from 'lucide-react';
 import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const ProjectShowcase = () => {
   const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const about = siteData?.aboutPage || {};
   const showcases = about.projectShowcases && about.projectShowcases.length > 0 ? about.projectShowcases : [];
   const [activeFilter, setActiveFilter] = useState('All');
@@ -232,7 +234,7 @@ const ProjectShowcase = () => {
 
                 {/* Action Link / WhatsApp Inquiry */}
                 <a
-                  href={`https://wa.me/919611376688?text=Hello%207Hills!%20I%20am%20interested%20in%20learning%20more%20about%20the%20${encodeURIComponent(project.title)}%20execution.`}
+                  href={contact.buildWhatsAppUrl(`Hello 7Hills! I am interested in learning more about the ${project.title} execution.`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{

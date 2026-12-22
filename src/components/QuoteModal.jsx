@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { X, Send, Calculator } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const QuoteModal = ({ isOpen, onClose, selectedService = 'Wall Texture' }) => {
+  const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const [finishType, setFinishType] = useState(selectedService);
   const [area, setArea] = useState(500);
   const [propertyType, setPropertyType] = useState('Residential');
@@ -28,8 +32,8 @@ const QuoteModal = ({ isOpen, onClose, selectedService = 'Wall Texture' }) => {
       }).catch(err => console.error('[Quote Modal Email Error]:', err));
     } catch (_) {}
 
-    const msg = `Hi 7Hills Wall Texture Team,%0A%0AI would like a Free Quote for:%0A- Name: ${name}%0A- Phone: ${phone}%0A- Finish Type: ${finishType}%0A- Approx Area: ${area} Sq. Ft.%0A- Property Type: ${propertyType}`;
-    window.open(`https://wa.me/919611376688?text=${msg}`, '_blank');
+    const msg = `Hi ${contact.companyName} Team,\n\nI would like a Free Quote for:\n- Name: ${name}\n- Phone: ${phone}\n- Finish Type: ${finishType}\n- Approx Area: ${area} Sq. Ft.\n- Property Type: ${propertyType}`;
+    window.open(contact.buildWhatsAppUrl(msg), '_blank');
     onClose();
   };
 
@@ -201,7 +205,7 @@ const QuoteModal = ({ isOpen, onClose, selectedService = 'Wall Texture' }) => {
 
           <button type="submit" className="btn btn-whatsapp" style={{ width: '100%', marginTop: '0.5rem' }}>
             <Send size={18} />
-            <span>Send Request on WhatsApp (9611376688)</span>
+            <span>Send Request on WhatsApp ({contact.primaryPhone})</span>
           </button>
         </form>
       </div>

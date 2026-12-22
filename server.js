@@ -8,6 +8,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const sendEmailHandler = require('./api/send-email.js');
+const cmsHandler = require('./api/cms.js');
+const uploadHandler = require('./api/upload.js');
 
 process.on('uncaughtException', (err) => {
   console.error('[7Hills Server] Uncaught Exception:', err);
@@ -20,14 +22,17 @@ process.on('unhandledRejection', (reason) => {
 const app = express();
 const PORT = process.env.PORT || 3000;
 const distPath = path.join(__dirname, 'dist');
+const uploadsPath = path.join(__dirname, 'uploads');
 const indexHtmlPath = path.join(distPath, 'index.html');
 
-// Parse incoming JSON and form bodies
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true }));
+// Parse incoming JSON and form bodies (20mb limit for image uploads)
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // API Routes
 app.all('/api/send-email', sendEmailHandler);
+app.all('/api/cms', cmsHandler);
+app.all('/api/upload', uploadHandler);
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -43,7 +48,8 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ success: false, error: 'API endpoint not found.' });
 });
 
-// Serve built Vite frontend static assets
+// Serve user-uploaded CMS images and built Vite frontend static assets
+app.use('/uploads', express.static(uploadsPath));
 app.use(express.static(distPath));
 
 // SPA fallback for React Router routes (/, /about, /products, /product/:id, /admin, etc.)

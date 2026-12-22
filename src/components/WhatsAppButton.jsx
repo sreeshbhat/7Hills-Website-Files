@@ -1,5 +1,6 @@
 import React from 'react';
 import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const WhatsAppButton = () => {
   const { siteData } = useCMS();
@@ -9,12 +10,12 @@ const WhatsAppButton = () => {
     return null;
   }
 
-  const phone = siteData?.global?.whatsappNumber || '919611376688';
+  const contact = getContactInfo(siteData);
   const message = siteData?.global?.whatsappMessage || 'Hi 7Hills Wall Texture, I would like to inquire about your wall texture and Stonecrete finishes.';
 
   return (
     <a 
-      href={`https://wa.me/${phone}?text=${encodeURIComponent(message)}`} 
+      href={contact.buildWhatsAppUrl(message)} 
       target="_blank" 
       rel="noreferrer"
       aria-label="Chat on WhatsApp with 7Hills Wall Texture"

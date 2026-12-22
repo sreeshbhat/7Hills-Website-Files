@@ -1,8 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, Instagram, Facebook, Youtube, MessageCircle, ArrowUp } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const Footer = ({ onOpenQuote }) => {
+  const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -49,31 +53,31 @@ const Footer = ({ onOpenQuote }) => {
           <div>
             <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '1.25rem' }}>
               <img 
-                src="/Logo.jpeg" 
-                alt="7Hills Wall Texture Logo" 
+                src={contact.logoUrl} 
+                alt={`${contact.companyName} Logo`} 
                 style={{ height: '42px', width: 'auto', borderRadius: '6px' }} 
               />
               <div>
                 <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.2rem', fontWeight: 800, color: '#FFF' }}>
-                  7HILLS
+                  {siteData?.global?.shortName || '7HILLS'}
                 </div>
                 <div style={{ fontSize: '0.65rem', color: 'var(--accent-gold)', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase' }}>
-                  Wall Texture
+                  {siteData?.global?.subName || 'Wall Texture'}
                 </div>
               </div>
             </Link>
 
             <p style={{ fontSize: '0.9rem', lineHeight: 1.65, marginBottom: '1.5rem', color: '#9CA3AF' }}>
-              Transforming Walls. Elevating Spaces.<br />
-              Specializing in premium wall textures, Stonecrete finishes, concrete textures, and architectural decorative surface solutions.
+              {contact.tagline}<br />
+              {contact.description || 'Specializing in premium wall textures, Stonecrete finishes, concrete textures, and architectural decorative surface solutions.'}
             </p>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               {[
-                { name: 'Instagram', icon: <Instagram size={18} />, href: 'https://instagram.com' },
-                { name: 'Facebook', icon: <Facebook size={18} />, href: 'https://facebook.com' },
-                { name: 'YouTube', icon: <Youtube size={18} />, href: 'https://youtube.com' },
-                { name: 'WhatsApp', icon: <MessageCircle size={18} />, href: 'https://wa.me/919611376688' }
+                { name: 'Instagram', icon: <Instagram size={18} />, href: contact.instagram },
+                { name: 'Facebook', icon: <Facebook size={18} />, href: contact.facebook },
+                { name: 'YouTube', icon: <Youtube size={18} />, href: contact.youtube },
+                { name: 'WhatsApp', icon: <MessageCircle size={18} />, href: contact.buildWhatsAppUrl() }
               ].map((s, i) => (
                 <a 
                   key={i} 
@@ -152,11 +156,17 @@ const Footer = ({ onOpenQuote }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Phone size={16} color="var(--accent-gold)" />
-                <a href="tel:9611376688" style={{ color: '#FFF', fontWeight: 700 }}>9611376688</a>
+                <a href={contact.telHref} style={{ color: '#FFF', fontWeight: 700 }}>{contact.primaryPhone}</a>
               </div>
+              {contact.altPhone && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <Phone size={16} color="var(--accent-gold)" />
+                  <a href={contact.altTelHref} style={{ color: '#FFF', fontWeight: 700 }}>{contact.altPhone}</a>
+                </div>
+              )}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Mail size={16} color="var(--accent-gold)" />
-                <a href="mailto:7hillswalltexture@gmail.com" style={{ color: '#D1D5DB' }}>7hillswalltexture@gmail.com</a>
+                <a href={contact.mailtoHref} style={{ color: '#D1D5DB' }}>{contact.email}</a>
               </div>
               <button 
                 onClick={onOpenQuote}

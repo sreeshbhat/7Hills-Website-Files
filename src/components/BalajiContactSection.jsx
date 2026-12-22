@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Star, Quote, CheckCircle2, MessageSquare, AlertCircle, Loader2 } from 'lucide-react';
 
 import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const BalajiContactSection = () => {
   const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
 
   // Contact Form State
   const [formData, setFormData] = useState({
@@ -189,12 +191,12 @@ const BalajiContactSection = () => {
                     Inquiry Received!
                   </h4>
                   <p style={{ fontSize: '0.95rem', color: '#FFF', opacity: 0.95, lineHeight: 1.6, marginBottom: '1.25rem' }}>
-                    Thank you, <strong>{formData.name}</strong>. Your inquiry has been sent to our team at <strong>7hillswalltexture@gmail.com</strong>. We will get in touch with you shortly at <strong>{formData.phone}</strong>.
+                    Thank you, <strong>{formData.name}</strong>. Your inquiry has been sent to our team at <strong>{contact.email}</strong>. We will get in touch with you shortly at <strong>{formData.phone}</strong>.
                   </p>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
                     <a
-                      href={`https://wa.me/919611376688?text=${encodeURIComponent(`Hi 7Hills Wall Texture Team, my name is ${formData.name} (${formData.phone}). I submitted an inquiry on your website: "${formData.message}"`)}`}
+                      href={contact.buildWhatsAppUrl(`Hi ${contact.companyName} Team, my name is ${formData.name} (${formData.phone}). I submitted an inquiry on your website: "${formData.message}"`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{

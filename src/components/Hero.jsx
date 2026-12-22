@@ -1,7 +1,11 @@
 import React from 'react';
 import { Phone, Mail, ArrowRight, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
+import { getContactInfo } from '../utils/contactHelpers';
 
 const Hero = ({ onOpenQuote }) => {
+  const { siteData } = useCMS();
+  const contact = getContactInfo(siteData);
   return (
     <section id="home" style={{
       position: 'relative',
@@ -127,7 +131,7 @@ const Hero = ({ onOpenQuote }) => {
               gap: '1rem',
               maxWidth: '580px'
             }}>
-              <a href="tel:9611376688" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <a href={contact.telHref} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{
                   padding: '0.6rem',
                   borderRadius: '50%',
@@ -138,13 +142,13 @@ const Hero = ({ onOpenQuote }) => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Call Us Direct</div>
-                  <div style={{ fontWeight: 800, color: 'var(--text-main)', fontSize: '1.05rem' }}>9611376688</div>
+                  <div style={{ fontWeight: 800, color: 'var(--text-main)', fontSize: '1.05rem' }}>{contact.primaryPhone}</div>
                 </div>
               </a>
 
               <div style={{ width: '1px', height: '32px', background: 'var(--border-subtle)' }} className="divider-line" />
 
-              <a href="mailto:7hillswalltexture@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <a href={contact.mailtoHref} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{
                   padding: '0.6rem',
                   borderRadius: '50%',
@@ -155,7 +159,7 @@ const Hero = ({ onOpenQuote }) => {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>Email Inquiry</div>
-                  <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.92rem' }}>7hillswalltexture@gmail.com</div>
+                  <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.92rem' }}>{contact.email}</div>
                 </div>
               </a>
             </div>
