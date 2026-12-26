@@ -103,8 +103,8 @@ const productsData = {
       '/images/7hills/Bric%20Texture/Bric%20Texture%205.jpeg'
     ]
   },
-  'micro-concrete': {
-    id: 'micro-concrete',
+  'micro-cement': {
+    id: 'micro-cement',
     name: 'Micro Concrete Texture',
     tagline: 'Ultra-Thin Seamless Microtopping Coating',
     description: 'Seamless micro concrete microtopping engineered to create continuous, jointless industrial-chic surfaces across interior walls, ceilings, and modern architectural floors.',
@@ -274,8 +274,10 @@ const ProductDetailPage = ({ onOpenQuote }) => {
   const { productId } = useParams();
   const [selectedImage, setSelectedImage] = useState(null);
 
-  // Dynamic product lookup from CMS state
+  // Dynamic product lookup from CMS state (supports micro-concrete -> micro-cement alias)
+  const normalizedProductId = productId === 'micro-concrete' ? 'micro-cement' : productId;
   const product = siteData.products.find(p => p.id === productId) || 
+                  siteData.products.find(p => p.id === normalizedProductId) || 
                   siteData.products.find(p => p.id === 'stonecrete-texture') || 
                   siteData.products[0];
 

@@ -37,7 +37,7 @@ const Services = ({ onSelectService, hideHeader = false }) => {
       tags: ['Rustic Brickwork', '3D Wall Texture', 'Feature Walls', 'Exterior Facades']
     },
     {
-      id: 'micro-concrete',
+      id: 'micro-cement',
       title: 'Micro Concrete Texture',
       subtitle: 'Seamless Microtopping Coating',
       description: 'Ultra-thin, jointless micro concrete coating engineered to provide smooth, industrial-chic surfaces across interior walls, ceilings, and modern architectural flooring.',

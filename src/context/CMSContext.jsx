@@ -53,9 +53,24 @@ function safeSetLocalStorage(key, value) {
 
 function mergeSiteData(parsed) {
   if (!parsed || typeof parsed !== 'object') return initialSiteData;
+
+  const migratedProducts = Array.isArray(parsed.products)
+    ? parsed.products.map((p) => (p?.id === 'micro-concrete' ? { ...p, id: 'micro-cement' } : p))
+    : initialSiteData.products;
+
+  const migratedHero = Array.isArray(parsed.heroSlider)
+    ? parsed.heroSlider.map((s) =>
+        s?.primaryBtnLink === '/product/micro-concrete'
+          ? { ...s, primaryBtnLink: '/product/micro-cement' }
+          : s
+      )
+    : initialSiteData.heroSlider;
+
   return {
     ...initialSiteData,
     ...parsed,
+    products: migratedProducts,
+    heroSlider: migratedHero,
     global: {
       ...initialSiteData.global,
       ...(parsed.global || {})

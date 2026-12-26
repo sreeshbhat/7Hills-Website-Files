@@ -1056,7 +1056,7 @@ const AdminDashboard = () => {
 
                 {draftData.products.map((prod, idx) => (
                   <div 
-                    key={prod.id || idx} 
+                    key={idx} 
                     className="cms-card"
                     style={{
                       border: previewPath.includes(prod.id) ? '2px solid var(--accent-gold)' : '1px solid #334155'
@@ -1107,14 +1107,32 @@ const AdminDashboard = () => {
                     </div>
 
                     {/* Basic Info */}
-                    <div className="cms-form-group">
-                      <label className="cms-label">Product Name</label>
-                      <input 
-                        type="text" 
-                        value={prod.name} 
-                        onChange={(e) => updateDraftField(`products.${idx}.name`, e.target.value)} 
-                        className="cms-input"
-                      />
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                      <div className="cms-form-group">
+                        <label className="cms-label">Product Name</label>
+                        <input 
+                          type="text" 
+                          value={prod.name} 
+                          onChange={(e) => updateDraftField(`products.${idx}.name`, e.target.value)} 
+                          className="cms-input"
+                        />
+                      </div>
+                      <div className="cms-form-group">
+                        <label className="cms-label">Product ID / URL Slug</label>
+                        <input 
+                          type="text" 
+                          value={prod.id || ''} 
+                          onChange={(e) => {
+                            const slug = e.target.value
+                              .toLowerCase()
+                              .replace(/[^a-z0-9-]+/g, '-')
+                              .replace(/^-+/, '');
+                            updateDraftField(`products.${idx}.id`, slug);
+                          }}
+                          placeholder="e.g. micro-cement"
+                          className="cms-input"
+                        />
+                      </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>

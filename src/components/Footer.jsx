@@ -15,7 +15,7 @@ const Footer = ({ onOpenQuote }) => {
     { name: 'Stonecrete Texture', path: '/product/stonecrete-texture' },
     { name: 'Pebble Crete', path: '/product/pebble-crete' },
     { name: 'Brick Texture', path: '/product/brick-texture' },
-    { name: 'Micro Concrete Texture', path: '/product/micro-concrete' },
+    { name: 'Micro Concrete Texture', path: '/product/micro-cement' },
     { name: 'Concrete Texture', path: '/product/concrete-texture' },
     { name: 'Wall Texture', path: '/product/wall-texture' },
     { name: 'Stone Finish & Grit', path: '/product/stone-grit' },

@@ -138,7 +138,7 @@ export const initialSiteData = {
       subtitle: "Ultra-thin, jointless architectural concrete coating creating sleek industrial-chic feature walls, ceilings, and modern interiors.",
       image: "/images/7hills/Micro%20Concrete%20Texture%20selected/Micro%20Texture%20Selected.jpeg",
       primaryBtnText: "View Micro Concrete",
-      primaryBtnLink: "/product/micro-concrete"
+      primaryBtnLink: "/product/micro-cement"
     },
     {
       id: "slide-4",
@@ -354,7 +354,7 @@ export const initialSiteData = {
       ]
     },
     {
-      id: "micro-concrete",
+      id: "micro-cement",
       name: "Micro Concrete Texture",
       category: "Microtopping & Interiors",
       tagline: "Seamless Architectural Microtopping & Concrete Finish",
